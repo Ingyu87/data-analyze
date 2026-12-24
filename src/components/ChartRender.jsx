@@ -1,3 +1,4 @@
+import Chart from 'chart.js/auto';
 import React, { useEffect, useRef } from 'react';
 
 const ChartRender = ({ data, chartType = 'line', chartDivId = 'chart-div', onRenderingChange }) => {
@@ -5,7 +6,7 @@ const ChartRender = ({ data, chartType = 'line', chartDivId = 'chart-div', onRen
   const canvasRef = useRef(null);
 
   useEffect(() => {
-    if (!data || !window.Chart) {
+    if (!data) {
       if (onRenderingChange) onRenderingChange(false);
       return;
     }
@@ -36,7 +37,7 @@ const ChartRender = ({ data, chartType = 'line', chartDivId = 'chart-div', onRen
   }, [data, chartType, chartDivId, onRenderingChange]);
 
   const renderChart = (canvas) => {
-    if (!canvas || !data || !window.Chart) return;
+    if (!canvas || !data) return;
 
     if (onRenderingChange) onRenderingChange(true);
 
@@ -71,27 +72,28 @@ const ChartRender = ({ data, chartType = 'line', chartDivId = 'chart-div', onRen
     // HTML 코드와 동일한 설정
     const commonOptions = {
       responsive: true,
+      animation: false,
       maintainAspectRatio: false,
       plugins: { 
-        legend: { display: true, position: 'top' },
+        legend: { display: true, position: 'top', labels:{color:'#ecfeff'} },
         tooltip: { mode: 'index', intersect: false }
       },
       scales: {
-        y: { beginAtZero: false, grid: { color: '#f3f4f6' } },
-        x: { grid: { display: false } }
+        y: { beginAtZero: chartType==='bar', ticks:{color:'#ecfeff'}, grid: { color: '#b5ddd638' } },
+        x: { ticks:{color:'#ecfeff'}, grid: { display: false } }
       }
     };
 
     if (chartType === 'bar') {
       // 막대 그래프 (HTML 코드와 동일)
-      chartInstanceRef.current = new window.Chart(ctx, {
+      chartInstanceRef.current = new Chart(ctx, {
         type: 'bar',
         data: {
           labels: labels,
           datasets: [{
             label: label,
             data: values,
-            backgroundColor: 'rgba(59, 130, 246, 0.7)',
+            backgroundColor: 'rgba(115, 206, 234, 0.95)',
             borderRadius: 8,
             borderWidth: 0
           }]
@@ -100,20 +102,20 @@ const ChartRender = ({ data, chartType = 'line', chartDivId = 'chart-div', onRen
       });
     } else if (chartType === 'line') {
       // 꺾은선 그래프 (HTML 코드와 동일)
-      chartInstanceRef.current = new window.Chart(ctx, {
+      chartInstanceRef.current = new Chart(ctx, {
         type: 'line',
         data: {
           labels: labels,
           datasets: [{
             label: label,
             data: values,
-            borderColor: '#10b981',
+            borderColor: '#5af4be',
             backgroundColor: 'rgba(16, 185, 129, 0.1)',
             borderWidth: 3,
             pointRadius: 5,
             pointHoverRadius: 8,
             fill: true,
-            tension: 0.4
+            tension: 0
           }]
         },
         options: commonOptions
