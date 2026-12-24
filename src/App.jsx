@@ -42,6 +42,8 @@ const App = () => {
   useEffect(() => {
     if (!data) {
       clearSnapshot();
+    for(const key of Object.keys(sessionStorage)) if(key.startsWith('chart:')) sessionStorage.removeItem(key);
+    setEditedPrincipleExplanations({});
       return;
     }
     const t = setTimeout(() => {
@@ -127,10 +129,6 @@ const App = () => {
           errorMsg = '파일 형식을 인식할 수 없습니다.\n\n파일 형식 확인:\n- 한 행에 가로로 연도(2016, 2017 등)·월(1월~12월)·시점(2023.01 등)이 2개 이상 있어야 합니다\n- 그 아래 행부터 첫 열은 항목명, 나머지 열은 숫자 값\n- CSV: "항목명,2016,2017,..." 또는 "항목명,1월,2월,..."\n- Excel: 첫 시트, 첫 열 항목명 + 가로 헤더';
         }
         alert(errorMsg);
-        console.error('파싱 실패 상세:', parseResult);
-        if (text) {
-          console.error('파일 내용 미리보기:', text.substring(0, 500));
-        }
         setLoading(false);
         return;
       }
@@ -158,22 +156,7 @@ const App = () => {
         setEditedAnalysis(null);
         setIsEditingAnalysis(false);
 
-        // AI 설명 생성
-        try {
-          const aiExp = await generateAIExplanation({
-            dataName: parsedData.name,
-            slope: analysisResult.slope,
-            avgValue: analysisResult.stats.avgValue,
-            maxValue: analysisResult.stats.maxValue,
-            minValue: analysisResult.stats.minValue,
-            trend: analysisResult.analysis.direction,
-            nextVal: analysisResult.nextVal,
-            dataPoints: dataset.length
-          });
-          setAiExplanation(aiExp);
-        } catch (error) {
-          console.error('AI 설명 생성 실패:', error);
-        }
+        setAiExplanation(null);
       }
     } catch (error) {
       console.error('파일 처리 오류:', error);
@@ -195,28 +178,14 @@ const App = () => {
       setEditedAnalysis(null);
       setIsEditingAnalysis(false);
       
-      // AI 설명도 업데이트
-      try {
-        generateAIExplanation({
-          dataName: data.name,
-          slope: analysisResult.slope,
-          avgValue: analysisResult.stats.avgValue,
-          maxValue: analysisResult.stats.maxValue,
-          minValue: analysisResult.stats.minValue,
-          trend: analysisResult.analysis.direction,
-          nextVal: analysisResult.nextVal,
-          dataPoints: dataset.length
-        }).then(aiExp => {
-          setAiExplanation(aiExp);
-        });
-      } catch (error) {
-        console.error('AI 설명 생성 실패:', error);
-      }
+      setAiExplanation(null);
     }
   };
 
   const reset = () => {
     clearSnapshot();
+    for(const key of Object.keys(sessionStorage)) if(key.startsWith('chart:')) sessionStorage.removeItem(key);
+    setEditedPrincipleExplanations({});
     setData(null);
     setAnalysis(null);
     setAiExplanation(null);
@@ -241,8 +210,8 @@ const App = () => {
     <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 p-8">
       <div className="max-w-6xl mx-auto">
         <header className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-white mb-2">🤖 인공지능 원리로 익히는 자료와 가능성</h1>
-          <p className="text-purple-200">데이터를 업로드하면 자동으로 분석하고 시각화합니다</p>
+          <h1 className="text-4xl font-bold text-white mb-2">그래프로 읽는 우리 생활</h1>
+          <p className="text-purple-200">표를 그래프로 바꾸고, 숫자에서 발견한 점을 글로 써요.</p>
         </header>
 
         {data && (
@@ -259,66 +228,9 @@ const App = () => {
 
         {!data ? (
           <div className="space-y-6">
-            {/* KOSIS 통계놀이터 안내 */}
-            <div className="bg-white/10 backdrop-blur-lg rounded-xl p-8">
-              <h2 className="text-2xl font-bold text-white mb-4 text-center">📊 KOSIS 통계놀이터에서 데이터 수집하기</h2>
-              
-              <div className="space-y-4 text-purple-100">
-                <div className="bg-blue-900/30 rounded-lg p-4 border border-blue-500/30">
-                  <h3 className="text-lg font-bold text-blue-300 mb-3">1단계: 관심있는 주제 검색</h3>
-                  <p className="mb-2">KOSIS 통계놀이터에서 관심있는 통계 주제를 검색하세요.</p>
-                  <ul className="list-disc list-inside space-y-1 text-sm ml-2">
-                    <li>예: "인구", "출생아", "지진", "육아휴직" 등</li>
-                    <li>검색 결과에서 원하는 통계표를 선택하세요</li>
-                  </ul>
-                </div>
-
-                <div className="bg-green-900/30 rounded-lg p-4 border border-green-500/30">
-                  <h3 className="text-lg font-bold text-green-300 mb-3">2단계: 데이터 다운로드</h3>
-                  <p className="mb-2">선택한 통계표에서 CSV나 Excel 파일을 다운로드하세요.</p>
-                  <ul className="list-disc list-inside space-y-1 text-sm ml-2">
-                    <li>통계표 페이지에서 "다운로드" 버튼을 클릭하세요</li>
-                    <li>CSV 또는 Excel 형식으로 저장하세요</li>
-                  </ul>
-                </div>
-
-                <div className="bg-yellow-900/30 rounded-lg p-4 border border-yellow-500/30">
-                  <h3 className="text-lg font-bold text-yellow-300 mb-3">3단계: 파일 업로드</h3>
-                  <p className="mb-2">다운로드한 파일을 아래 버튼을 클릭하여 업로드하세요.</p>
-                  <p className="text-sm">업로드된 데이터는 자동으로 그래프로 시각화되고 분석됩니다!</p>
-                </div>
-
-                <div className="text-center">
-                  <a
-                    href="https://kosis.kr/edu/index/index.do?sso=ok"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-block bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg transition mb-4"
-                  >
-                    🌐 KOSIS 통계놀이터 열기
-                  </a>
-                </div>
-              </div>
-
-              {/* AI 원리 설명 - 데이터 수집 과정 */}
-              <div className="mt-6 bg-purple-900/30 rounded-lg p-4 border border-purple-500/30">
-                <h3 className="text-lg font-bold text-purple-300 mb-3">🤖 이 과정에서 사용된 AI 원리</h3>
-                <div className="space-y-2">
-                  <AIPrincipleAccordion 
-                    step="file-upload" 
-                    explanation={getAIPrincipleExplanation('file-upload')} 
-                  />
-                  <AIPrincipleAccordion 
-                    step="data-parsing" 
-                    explanation={getAIPrincipleExplanation('data-parsing')} 
-                  />
-                </div>
-              </div>
-            </div>
-
             {/* 파일 업로드 섹션 */}
-            <div className="bg-white/10 backdrop-blur-lg rounded-xl p-8 text-center">
-              <h2 className="text-2xl font-bold text-white mb-4">📁 파일 업로드</h2>
+            <div className="data-start bg-white/10 backdrop-blur-lg rounded-xl p-5 text-center">
+              <h2 className="text-2xl font-bold text-white mb-4">어떤 자료로 시작할까요?</h2>
               <input
                 type="file"
                 accept=".csv,.xlsx,.xls,.txt"
@@ -330,13 +242,25 @@ const App = () => {
                 htmlFor="file-input"
                 className="cursor-pointer inline-block bg-purple-600 hover:bg-purple-700 text-white font-bold py-4 px-8 rounded-lg text-lg transition"
               >
-                {loading ? '처리 중...' : '📁 파일 업로드'}
+                {loading ? '자료 읽는 중…' : '내 파일 열기'}
               </label>
-              <p className="text-purple-200 mt-4">CSV, Excel, TXT 파일을 지원합니다</p>
-              <p className="text-purple-300 text-sm mt-2">
-                💡 KOSIS 통계놀이터에서 다운로드한 파일을 업로드하면<br/>
-                엑셀이나 CSV에 있는 그래프를 그대로 재현하고 데이터를 분석해드립니다!
-              </p>
+              <button type="button" className="rounded-lg ml-2 bg-teal-200 text-teal-950 py-4 px-5 font-bold" onClick={()=>{
+                const csv="항목,1월,2월,3월,4월,5월,6월\n읽은 책 수,7,9,6,10,12,11";
+                handleFileUpload({target:{files:[new File(["\uFEFF"+csv],"독서 기록 예시.csv",{type:"text/csv"})]}});
+              }}>예시로 연습하기</button>
+              <p className="text-slate-200 my-4">첫 줄에는 연도나 월을, 다음 줄에는 항목과 값을 써 주세요. CSV, Excel, TXT 파일을 열 수 있어요.</p>
+              <table className="mx-auto text-white border-collapse"><caption className="mb-2 text-teal-200">예시 · 읽은 책 수</caption>
+                <thead><tr>{['항목','1월','2월','3월','4월','5월','6월'].map(h=><th className="border border-white/30 p-2" key={h}>{h}</th>)}</tr></thead>
+                <tbody><tr>{['권',7,9,6,10,12,11].map(v=><td key={v} className="border border-white/30 p-2">{v}</td>)}</tr></tbody>
+              </table>
+              <details className="max-w-lg mx-auto mt-6 text-left text-white rounded-lg border border-white/20 p-4">
+                <summary className="cursor-pointer font-bold">통계 자료 찾는 법</summary>
+                <p className="mt-3"><a href="https://kosis.kr/edu/index/index.do?sso=ok" target="_blank" rel="noopener noreferrer" className="underline text-teal-100">KOSIS 통계놀이터</a>에서 관심 있는 주제를 찾으세요. 연도나 월이 가로로 놓인 표를 CSV나 엑셀 파일로 저장한 뒤 ‘내 파일 열기’를 누르세요.</p>
+              </details>
+              <div className="max-w-lg mx-auto mt-3 text-left">
+                <AIPrincipleAccordion step="file-upload" explanation={getAIPrincipleExplanation('file-upload')}/>
+                <AIPrincipleAccordion step="data-parsing" explanation={getAIPrincipleExplanation('data-parsing')}/>
+              </div>
             </div>
           </div>
         ) : (
@@ -736,6 +660,20 @@ const App = () => {
               </div>
             )}
 
+            <section className="bg-white/10 p-4 rounded-xl">
+              <p>평균, 최댓값, 최솟값, 변화량과 예측값을 OpenAI에 보내 설명을 받아요. 원본 파일과 항목 이름은 보내지 않아요.</p>
+              <button type="button" className="mt-3 rounded-lg px-5 py-3 bg-white font-bold text-indigo-900"
+                onClick={async e=>{
+                  const button=e.currentTarget;
+                  button.disabled=true;
+                  try {
+                    const answer=await generateAIExplanation({dataName:'그래프',slope:analysis.slope,avgValue:analysis.stats.avgValue,
+                      maxValue:analysis.stats.maxValue,minValue:analysis.stats.minValue,trend:analysis.analysis.direction,nextVal:analysis.nextVal,
+                      dataPoints:analysis.stats.count ?? (data.datasets?.[selectedDatasetIndex]?.data?.length ?? data.data?.length ?? 0)});
+                    if(button.isConnected)setAiExplanation(answer||{summary:'설명을 받지 못했어요. 그래프에서 가장 큰 값과 가장 작은 값을 직접 찾아보세요.'});
+                  }finally{button.disabled=false;}
+                }} key={selectedDatasetIndex}>수치만 보내 설명 받기</button>
+            </section>
             {/* AI 설명 */}
             {aiExplanation && (
               <div className="bg-white/10 backdrop-blur-lg rounded-xl p-6">
@@ -846,7 +784,7 @@ const App = () => {
             )}
 
             {showReportWriter && (
-              <ReportWriter
+              <ReportWriter key={selectedDatasetIndex}
                 analysisResult={{
                   type: 'single',
                   dataset: data.type === 'multi-dataset'

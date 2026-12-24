@@ -28,3 +28,44 @@ body {
 }
 
 
+
+
+.classroom-footer{width:100%;padding:12px 10px;display:flex;justify-content:center;flex-wrap:wrap;align-items:center;gap:6px 18px;color:#46576d;background:#fffffff2;text-align:center;font:normal 12px/1.55 'Noto Sans KR',sans-serif;z-index:4}
+.classroom-footer nav{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.classroom-footer nav a{font-weight:600;color:#254c5e;text-decoration:underline;text-underline-offset:3px}
+:focus-visible{outline:3px solid #e98a2a;outline-offset:3px}
+h1,h2,h3,button,p,label{word-break:keep-all;overflow-wrap:anywhere}
+input,textarea,button,select{max-width:100%}button{touch-action:manipulation}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+.chapter-art{display:block;width:min(240px,60%);height:auto;margin:0 auto 18px}
+
+#root{background:#edf5f3}
+#root .min-h-screen{min-height:calc(100dvh - 60px)}
+#root .from-purple-900,#root .from-indigo-900{background:linear-gradient(140deg,#102e41,#123f53 50%,#185250)}
+#root .bg-orange-500{background:#145358}
+#root .text-orange-100{color:#e2f4e7}
+#root .text-orange-600{color:#924011}
+#root .rounded-2xl{border-radius:18px}
+#root .shadow-2xl{box-shadow:0 14px 48px #002b3630}
+#root textarea{line-height:1.85}
+#root .min-h-screen>div{max-width:1120px}
+#root .min-h-screen>div:first-child{margin:0 auto}
+@media(max-width:560px){#root .min-h-screen{padding:12px}#root h1{font-size:22px}#root h2{font-size:20px}#root .min-h-screen .p-6{padding:14px}#root .min-h-screen .px-6{padding-inline:14px}}
+
+.ethics-wrap{display:flex;flex-direction:column;min-height:100dvh;background:linear-gradient(150deg,#e5f1ed,#f7f9f3);padding-top:20px}
+.ethics-card{margin:auto;width:min(94%,680px);border-radius:22px;overflow:hidden;box-shadow:0 14px 42px #16493914;background:#fff;color:#183444}
+.ethics-card header{background:#124653;display:flex;gap:24px;align-items:center;color:white;padding:26px 32px}
+.ethics-card h1{font-size:29px;font-weight:800;letter-spacing:-.04em}
+.ethics-card header p{margin-top:4px;color:#ceefe6;font-size:15px}
+.ethics-copy{padding:32px;min-height:280px;word-break:keep-all}
+.ethics-copy h2{font-size:23px;font-weight:800;line-height:1.45;letter-spacing:-.025em}
+.ethics-copy p{font-size:17px;line-height:1.8;margin-top:16px;color:#425663}
+.ethics-nav{display:flex;gap:12px;padding:0 32px 26px}
+.ethics-nav button{min-height:50px;padding:10px 24px;border-radius:12px;background:#eaf2f0;color:#18494b;font-weight:700}
+.ethics-nav button:last-child{flex-grow:1;background:#146a61;color:white}
+.ethics-nav button:disabled{opacity:.5}
+.ethics-wrap>footer{margin-top:16px}
+@media(max-width:560px){.ethics-card header{padding:18px;gap:10px}.ethics-card header svg{width:52px}.ethics-card header p{font-size:13px}.ethics-copy{padding:20px;min-height:350px}.ethics-copy p{font-size:16px}.ethics-nav{padding:0 16px 18px}.ethics-nav button{padding:8px 16px}}
+
+.data-start label[for="file-input"]{background:#14695e}
+@media(max-width:550px){.data-start{padding:14px}.data-start table{width:100%;table-layout:fixed}.data-start td,.data-start th{padding:6px 0;font-size:13px}.data-start label[for="file-input"],.data-start button{font-size:15px;padding:13px 10px}.data-start p{font-size:14px;line-height:1.65}}

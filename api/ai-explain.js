@@ -1,34 +1,5 @@
-/**
- * Vercel Serverless Function
- * Google Gemini API를 사용하여 초등학생용 설명을 생성합니다.
- * API 키는 GEMINI_API_KEY(Vercel 환경 변수)로만 주입합니다.
- */
-
-export default async function handler(req, res) {
-  // CORS 헤더 설정
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
-  }
-
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' });
-  }
-
-  try {
-    const { type, data } = req.body;
-    const apiKey = process.env.GEMINI_API_KEY;
-    const model = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
-
-    if (!apiKey) {
-      return res.status(500).json({
-        error: 'API key not configured. Please set GEMINI_API_KEY in Vercel environment variables.',
-      });
-    }
-
+import { ask,endpoint } from '../server/openai.mjs';
+export default endpoint(async ({type,data})=>{
     let prompt = '';
 
     if (type === 'single') {
@@ -170,49 +141,7 @@ ${dataContext}
       const { reportData, analysisResult } = data;
       
       // 실제 그래프 데이터 정보 추출
-      let graphDataInfo = '';
-      if (analysisResult) {
-        if (analysisResult.type === 'single' && analysisResult.dataset) {
-          // 단일 데이터셋
-          const dataset = analysisResult.dataset || [];
-          const allDataPoints = dataset.map(d => 
-            `${d.year || d.label || d.originalLabel || '항목'}: ${d.value}`
-          ).join(', ');
-          const allData = dataset.map(d => d.value);
-          const maxVal = Math.max(...allData);
-          const minVal = Math.min(...allData);
-          const avgVal = allData.reduce((a, b) => a + b, 0) / allData.length;
-          const maxItem = dataset.find(d => d.value === maxVal) || {};
-          const minItem = dataset.find(d => d.value === minVal) || {};
-          
-          graphDataInfo = `실제 그래프 데이터 (반드시 이 데이터를 참고하여 피드백 작성):
-- 데이터 이름: ${analysisResult.title || analysisResult.name || '데이터'}
-- 전체 데이터: ${allDataPoints}
-- 데이터 포인트 수: ${dataset.length}개
-- 최대값: ${maxVal.toFixed(1)} (${maxItem.year || maxItem.label || '해당 항목'})
-- 최소값: ${minVal.toFixed(1)} (${minItem.year || minItem.label || '해당 항목'})
-- 평균값: ${avgVal.toFixed(1)}
-- 변화 추세: ${analysisResult.trendDesc || analysisResult.trend || analysisResult.analysis?.direction || '알 수 없음'}
-- 평균 변화량: ${analysisResult.avgChange !== undefined ? analysisResult.avgChange.toFixed(2) : 'N/A'}
-- 예측된 다음 값: ${analysisResult.nextVal !== undefined ? analysisResult.nextVal.toFixed(1) : 'N/A'}
-- 선택한 그래프 타입: ${reportData.selectedChartType || 'line'}
-- 데이터 특성: ${dataset.some(d => d.year) ? '시계열 데이터 (연도별)' : '항목별 데이터'}`;
-        } else if (analysisResult.type === 'multi') {
-          // 복수 데이터셋 (상관관계)
-          const data1Sample = analysisResult.dataset1?.slice(0, 5).map(d => d.value).join(', ') || '';
-          const data2Sample = analysisResult.dataset2?.slice(0, 5).map(d => d.value).join(', ') || '';
-          
-          graphDataInfo = `실제 그래프 데이터:
-- 데이터 1: ${analysisResult.file1 || '데이터1'}
-- 데이터 2: ${analysisResult.file2 || '데이터2'}
-- 상관계수: ${analysisResult.correlation?.toFixed(2) || 'N/A'}
-- 관계 설명: ${analysisResult.corrTitle || 'N/A'}
-- 데이터 1 예시: ${data1Sample}${analysisResult.dataset1?.length > 5 ? '...' : ''}
-- 데이터 2 예시: ${data2Sample}${analysisResult.dataset2?.length > 5 ? '...' : ''}
-- 선택한 그래프 타입: ${reportData.selectedChartType || 'line'}`;
-        }
-      }
-      
+      const graphDataInfo="사용자가 확인한 수치 요약 "+JSON.stringify(analysisResult);
       prompt = `당신은 초등학교 수학 교육과정의 '자료와 가능성' 영역 전문가이자 초등학생의 보고서를 평가하는 친절한 선생님입니다. 다음 보고서와 실제 그래프 데이터를 읽고, 교육과정 성취기준과 평가 가이드라인에 근거하여 구체적이고 근거 있는 피드백을 작성해주세요.
 
 ${graphDataInfo}
@@ -220,8 +149,8 @@ ${graphDataInfo}
 학생이 작성한 보고서:
 - 보고서 제목: ${reportData.title}
 - 데이터 선정 이유: ${reportData.dataSelectionReason}
-- 선택한 그래프: ${reportData.selectedChartType}
-- 그래프 선택 이유: ${reportData.chartSelectionReason}
+- 그래프를 보고 만든 질문: ${reportData.questions}
+- 
 - 그래프를 통해 알 수 있는 사실: ${reportData.findings}
 - 미래 예측: ${reportData.futurePrediction}
 
@@ -319,102 +248,6 @@ ${graphDataInfo}
 }`;
     }
 
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-
-    const geminiBody = {
-      systemInstruction: {
-        parts: [
-          {
-            text: '당신은 초등학생을 위한 친절하고 이해하기 쉬운 데이터 설명 전문가입니다. 사용자가 요청한 스키마에 맞는 유효한 JSON만 응답하세요. 마크다운 코드 블록이나 JSON 바깥의 부가 설명을 붙이지 마세요.',
-          },
-        ],
-      },
-      contents: [
-        {
-          role: 'user',
-          parts: [{ text: prompt }],
-        },
-      ],
-      generationConfig: {
-        temperature: 0.7,
-        maxOutputTokens: 8192,
-        responseMimeType: 'application/json',
-      },
-    };
-
-    const response = await fetch(geminiUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(geminiBody),
-    });
-
-    const rawText = await response.text();
-
-    if (!response.ok) {
-      console.error('Gemini API Error:', rawText);
-      return res.status(response.status || 502).json({
-        error: 'AI API 호출 실패',
-        details: rawText,
-      });
-    }
-
-    let result;
-    try {
-      result = JSON.parse(rawText);
-    } catch (e) {
-      console.error('Gemini response JSON parse error:', e);
-      return res.status(502).json({ error: 'AI 응답 파싱 실패', details: rawText.substring(0, 500) });
-    }
-
-    const blockReason = result.promptFeedback?.blockReason;
-    if (blockReason) {
-      return res.status(400).json({
-        error: '프롬프트가 차단되었습니다.',
-        details: blockReason,
-      });
-    }
-
-    const candidate = result.candidates?.[0];
-    const finishReason = candidate?.finishReason;
-    if (finishReason && finishReason !== 'STOP' && finishReason !== 'MAX_TOKENS') {
-      console.warn('Gemini finishReason:', finishReason);
-    }
-
-    const aiResponse = candidate?.content?.parts?.map((p) => p.text || '').join('') || '';
-
-    if (!aiResponse.trim()) {
-      return res.status(502).json({
-        error: 'Gemini 응답이 비어 있습니다.',
-        details: result,
-      });
-    }
-
-    const tryParseAiJson = (text) => {
-      const trimmed = text.trim();
-      const fence = trimmed.match(/^```(?:json)?\s*([\s\S]*?)```$/m);
-      const candidateStr = fence ? fence[1].trim() : trimmed;
-      return JSON.parse(candidateStr);
-    };
-
-    try {
-      const parsed = tryParseAiJson(aiResponse);
-      return res.status(200).json({ success: true, data: parsed });
-    } catch (parseError) {
-      return res.status(200).json({
-        success: true,
-        data: {
-          detailedExplanation: aiResponse,
-          summary: aiResponse.substring(0, 100) + '...',
-        },
-      });
-    }
-
-  } catch (error) {
-    console.error('Server error:', error);
-    return res.status(500).json({ 
-      error: '서버 오류가 발생했습니다.',
-      details: error.message 
-    });
-  }
-}
-
+    if (!prompt)throw Error('operation');
+    return {success:true,data:await ask(prompt,true)};
+});

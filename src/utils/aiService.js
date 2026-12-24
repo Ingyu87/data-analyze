@@ -1,6 +1,6 @@
 /**
  * AI 서비스를 통한 설명 생성
- * Vercel 서버리스 함수를 통해 Gemini API를 호출합니다.
+ * Vercel 서버리스 함수를 통해 OpenAI API를 호출합니다.
  */
 
 /**

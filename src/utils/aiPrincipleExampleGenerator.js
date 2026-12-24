@@ -9,31 +9,7 @@
  * @returns {Promise<string>} - 동적으로 생성된 예시
  */
 export const generateDynamicExample = async (step, analysisResult) => {
-  try {
-    const response = await fetch('/api/ai-explain', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        type: 'principle-example',
-        data: {
-          step,
-          analysisResult
-        }
-      })
-    });
-
-    if (!response.ok) {
-      throw new Error(`API 호출 실패: ${response.status}`);
-    }
-
-    const result = await response.json();
-    return result.success ? result.data.example : null;
-  } catch (error) {
-    console.error('동적 예시 생성 오류:', error);
-    return null;
-  }
+  return null;
 };
 
 /**

@@ -1,6 +1,6 @@
 import React, { useState, useRef, useMemo } from 'react';
 import { Icons } from './Icons';
-import { checkContentSafety } from '../utils/contentSafety';
+import { useEffect } from 'react';
 import { generateReportFeedback } from '../utils/reportFeedback';
 import { generateReportPDF } from '../utils/reportPDFGenerator';
 import ChartRender from './ChartRender';
@@ -10,14 +10,17 @@ const ReportWriter = ({ analysisResult, onBack, stagedFiles, data, selectedDatas
   const { ArrowLeft } = Icons;
   
   // 모든 hooks를 먼저 선언 (React hooks 규칙)
-  const [reportData, setReportData] = useState({
+  const draftKey='chart:draft:'+selectedDatasetIndex;
+  const [reportData, setReportData] = useState(()=>{try {const saved=JSON.parse(sessionStorage.getItem(draftKey));if(saved)return saved;}catch{}return {
     title: '',
     dataSelectionReason: '',
     findings: '',
     questions: '',
     futurePrediction: ''
-  });
+  }});
+  useEffect(()=>{try{sessionStorage.setItem(draftKey,JSON.stringify(reportData));}catch{}},[draftKey,reportData]);
   const [aiFeedback, setAiFeedback] = useState(null);
+  const [preview, setPreview] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [warnings, setWarnings] = useState({});
   const [isChartRendering, setIsChartRendering] = useState(false);
@@ -89,46 +92,12 @@ const ReportWriter = ({ analysisResult, onBack, stagedFiles, data, selectedDatas
     alert('잘라내기는 사용할 수 없습니다.');
   };
   
-  // 욕설 필터링 (AI 기반 동적 검사)
-  const checkAndWarn = async (field, value) => {
-    if (!value || value.trim() === '') {
-      setWarnings(prev => {
-        const newWarnings = { ...prev };
-        delete newWarnings[field];
-        return newWarnings;
-      });
-      return true;
-    }
+  const handleInputChange = (field,value)=>{
+    setPreview(false);
+    setReportData(prev=>({...prev,[field]:value}));
+    setAiFeedback(null);
+  };
 
-    try {
-      const safetyCheck = await checkContentSafety(value);
-      if (!safetyCheck.safe) {
-        setWarnings(prev => ({
-          ...prev,
-          [field]: `부적절한 내용이 포함되어 있습니다. ${safetyCheck.reason || '다시 작성해주세요.'}`
-        }));
-        return false;
-      } else {
-        setWarnings(prev => {
-          const newWarnings = { ...prev };
-          delete newWarnings[field];
-          return newWarnings;
-        });
-        return true;
-      }
-    } catch (error) {
-      console.error('안전성 검사 오류:', error);
-      return true;
-    }
-  };
-  
-  const handleInputChange = (field, value) => {
-    setReportData(prev => ({ ...prev, [field]: value }));
-    setTimeout(() => {
-      checkAndWarn(field, value);
-    }, 800);
-  };
-  
   // 단계 체크 핸들러
   const handleStepCheck = (step) => {
     setCheckedSteps(prev => ({
@@ -167,23 +136,18 @@ const ReportWriter = ({ analysisResult, onBack, stagedFiles, data, selectedDatas
       return;
     }
     
-    const allFields = Object.keys(reportData);
-    for (const field of allFields) {
-      const isSafe = await checkAndWarn(field, reportData[field]);
-      if (!isSafe) {
-        alert('부적절한 내용이 포함되어 있습니다. 다시 확인해주세요.');
-        return;
-      }
-    }
-    
+    if(!preview){setPreview(true);return;}
+    const summary={average:analysisResult.stats?.avgValue, maximum:analysisResult.stats?.maxValue, minimum:analysisResult.stats?.minValue,
+      slope:analysisResult.slope, prediction:analysisResult.nextVal, count:chartPreviewData?.dataset?.length};
+    setPreview(false);
       setIsSubmitting(true);
     try {
-      const feedback = await generateReportFeedback(reportData, analysisResult, null);
+      const feedback = await generateReportFeedback(reportData, summary, null);
       setAiFeedback(feedback);
       // 보고서 제출 완료
     } catch (error) {
       console.error('피드백 생성 오류:', error);
-      alert('피드백 생성 중 오류가 발생했습니다.');
+      alert('AI 의견을 받지 못했어요. 이름과 연락처를 지우고 다시 시도하거나 보고서만 저장하세요.');
     } finally {
       setIsSubmitting(false);
     }
@@ -229,9 +193,9 @@ const ReportWriter = ({ analysisResult, onBack, stagedFiles, data, selectedDatas
       
       {/* AI 원리 단계별 체크 - 보고서 작성 전 필수 */}
       <div className="glass-panel rounded-xl p-6 border-l-4 border-blue-500">
-        <h3 className="text-xl font-bold text-blue-300 mb-4">🧠 AI 원리 학습 (필수)</h3>
+        <h3 className="text-xl font-bold text-blue-300 mb-4">🧠 AI 원리 살펴보기</h3>
         <p className="text-purple-200 mb-4 text-sm">
-          보고서를 작성하기 전에 각 단계에서 사용된 AI 원리를 학습해주세요. 각 단계를 열어서 읽고 체크해주세요!
+          AI 의견을 받으려면 각 항목을 읽고 표시하세요. 글을 쓰고 저장할 때는 건너뛸 수 있어요.
         </p>
         <div className="space-y-2">
           {aiPrincipleSteps.map((step) => (
@@ -254,7 +218,7 @@ const ReportWriter = ({ analysisResult, onBack, stagedFiles, data, selectedDatas
         {!allStepsChecked && (
           <div className="mt-4 p-3 bg-yellow-900/30 rounded-lg border border-yellow-500/50">
             <p className="text-yellow-200 text-sm">
-              ⚠️ 모든 AI 원리 단계를 확인하고 체크해주세요. 보고서 작성을 위해 필수입니다!
+              ⚠️ 내 보고서는 아래에서 바로 작성할 수 있어요.
             </p>
           </div>
         )}
@@ -412,6 +376,19 @@ const ReportWriter = ({ analysisResult, onBack, stagedFiles, data, selectedDatas
           )}
         </div>
         
+        <div className="py-4 text-center">
+          <button type="button" onClick={handleDownloadPDF} className="rounded-xl font-bold py-3 px-6 bg-white text-indigo-900">내 보고서 PDF 저장</button>
+          <p className="mt-3">저장할 때는 글을 보내지 않아요. AI 의견이 필요하면 이름과 연락처를 지운 뒤 요청하세요.</p>
+        </div>
+        {preview && <section className="rounded-xl bg-white p-5 text-slate-800 space-y-3">
+          <h3 className="font-bold">OpenAI에 보낼 내용</h3>
+          <p>이름이나 연락처가 있다면 먼저 지워 주세요. 파일과 표는 보내지 않아요.</p>
+          <dl className="max-h-64 overflow-auto">
+          {Object.entries(reportData).map(([k,v],i)=><div key={k} className="mb-2"><dt className="font-bold">{['제목','선택한 까닭','알게 된 점','질문','예상'][i]}</dt><dd className="whitespace-pre-line">{v}</dd></div>)}
+          </dl>
+          <p>값 {chartPreviewData?.dataset?.length}개 · 평균 {analysisResult.stats?.avgValue} · 최댓값 {analysisResult.stats?.maxValue} · 최솟값 {analysisResult.stats?.minValue} · 기울기 {analysisResult.slope} · 다음 예상값 {analysisResult.nextVal}</p>
+          <button onClick={()=>setPreview(false)} className="underline font-bold">보내지 않고 닫기</button>
+        </section>}
         {/* 제출 버튼 */}
         <div className="flex justify-center">
           <button
@@ -434,7 +411,7 @@ const ReportWriter = ({ analysisResult, onBack, stagedFiles, data, selectedDatas
               </>
             ) : (
               <>
-                ✨ AI 선생님께 검사 받기
+                {preview?'확인한 내용 보내기':'AI 의견 받기 · 보낼 내용 확인'}
               </>
             )}
           </button>

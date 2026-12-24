@@ -39,3 +39,10 @@ lerna-debug.log*
 
 # Local spreadsheets (user uploads / samples)
 src/*.xlsx
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+.next/
+.vercel/
