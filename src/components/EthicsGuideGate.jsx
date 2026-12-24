@@ -34,6 +34,11 @@ export default function EthicsGuideGate({onAccept}) {
           {[15,29,23,42,48].map((h,i)=><rect key={i} x={12+i*17} y={54-h} width="12" height={h} rx="3" fill={i===4?'#ffca71':'#96e5ce'}/>)}
         </svg>
         <div><h1>그래프로 읽는 우리 생활</h1><p>AI를 쓸 때 지킬 여섯 가지 약속</p></div>
+        <ol className="guide-contents" aria-label="여섯 가지 약속">
+          {ETHICS_GUIDES.map((entry,i)=><li key={entry.id} aria-current={i===step?'step':undefined} className={i<step?'done':''}>
+            <span>{i<step?'✓':entry.id}</span>{entry.theme}
+          </li>)}
+        </ol>
       </header>
       <div className="ethics-copy" aria-live="polite">
         <div className="flex flex-wrap items-center gap-2 mb-4">
