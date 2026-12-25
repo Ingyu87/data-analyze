@@ -95,8 +95,8 @@ const KosisSearch = ({ onDataSelect }) => {
       <div className="mb-8">
         <div className="mb-6 animate-float">
           <img
-            src="https://cdn-icons-png.flaticon.com/512/867/867902.png"
-            alt="Data Analysis"
+            src="/class-icon.png"
+            alt=""
             className="w-32 h-32 drop-shadow-2xl mx-auto"
           />
         </div>
