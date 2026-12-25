@@ -113,3 +113,24 @@ input,textarea,button,select{max-width:100%}button{touch-action:manipulation}
 #root .data-start label[for="file-input"],#root .data-start>button{padding-block:12px}
 #root .data-start p{font-size:14px}
 }
+
+/* Cover art */
+.prism-chart{position:relative;display:block;overflow:hidden;container-type:size;pointer-events:none}
+.prism-chart::before{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:100%;width:max(100cqw,150cqh);aspect-ratio:3/2;background:url("/art/diorama.webp") 99.6% 99.6%/202% 202% no-repeat}
+
+#root .ethics-card header{--edge:clamp(19px,2.9vw,68px);padding:0 var(--edge) clamp(19px,4dvh,54px);justify-content:flex-start;background:linear-gradient(165deg,#042444 38%,#073647 80%,#0d4a53)}
+#root .ethics-card .prism-chart{margin-inline:calc(-1 * var(--edge));flex:1 1 0;min-height:clamp(156px,25vh,350px)}
+#root .ethics-card .prism-chart::after{position:absolute;inset:0;content:"";background:linear-gradient(0deg,#042444 0%,transparent 21%)}
+#root .ethics-card header h1{color:#fff4cf;margin:0 0 6px}
+#root .ethics-card .guide-contents{margin-top:6px}
+#root .ethics-card .guide-contents li{border-color:#91cfcd4d}
+#root .ethics-card .guide-contents li[aria-current]{background:#ffd680}
+#root .ethics-card .ethics-copy{background:linear-gradient(155deg,#fff,#f7fafb)}
+@media(max-width:800px){
+#root .ethics-card header{grid-template-columns:28% minmax(0,1fr);align-items:center;padding:10px 12px 12px;gap:10px;background:linear-gradient(115deg,#07254a,#0b4352)}
+#root .ethics-card .prism-chart{min-height:0;aspect-ratio:1.5;max-height:115px;width:100%;margin:0;border-radius:10px}
+#root .ethics-card .prism-chart::after{display:none}
+#root .ethics-card header h1{font-size:clamp(18px,4.7vw,24px);margin-bottom:3px}
+#root .ethics-card header p{font-size:13px}
+#root .ethics-card .guide-contents{margin-top:0}
+}

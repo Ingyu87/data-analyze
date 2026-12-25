@@ -29,10 +29,7 @@ export default function EthicsGuideGate({onAccept}) {
   return <div className="ethics-wrap">
     <main className="ethics-card">
       <header>
-        <svg aria-hidden="true" width="104" height="64" viewBox="0 0 104 64" fill="none">
-          <path d="M8 58H98" stroke="#61bfa9" strokeWidth="2"/>
-          {[15,29,23,42,48].map((h,i)=><rect key={i} x={12+i*17} y={54-h} width="12" height={h} rx="3" fill={i===4?'#ffca71':'#96e5ce'}/>)}
-        </svg>
+        <div className="prism-chart" aria-hidden="true"/>
         <div><h1>그래프로 읽는 우리 생활</h1><p>AI를 쓸 때 지킬 여섯 가지 약속</p></div>
         <ol className="guide-contents" aria-label="여섯 가지 약속">
           {ETHICS_GUIDES.map((entry,i)=><li key={entry.id} aria-current={i===step?'step':undefined} className={i<step?'done':''}>
